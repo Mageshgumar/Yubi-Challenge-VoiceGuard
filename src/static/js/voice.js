@@ -1,4 +1,5 @@
 document.addEventListener("DOMContentLoaded", function () {
+  var activeCallStorageKey = "voiceguard.activeCallId";
   var selectedMode = "NORMAL", callId = null, currentMode = null;
   var setup = document.getElementById("setupForm"), active = document.getElementById("activeCall");
   var state = document.getElementById("callState"), scenarioWrap = document.getElementById("scenarioWrap");
@@ -20,6 +21,74 @@ document.addEventListener("DOMContentLoaded", function () {
     conversation.appendChild(item);
     conversation.scrollTop = conversation.scrollHeight;
   }
+  function showCall(call, messages) {
+    callId = call.call_id;
+    currentMode = call.agent_mode || call.mode;
+    document.getElementById("activeCallId").textContent = callId;
+    document.getElementById("activeMode").textContent = currentMode;
+    document.getElementById("activeMode").className = currentMode === "FAULTY" ? "mode-chip mode-faulty" : "mode-chip mode-normal";
+    setup.classList.add("d-none");
+    active.classList.remove("d-none");
+    document.getElementById("auditSummary").classList.add("d-none");
+    state.textContent = "CALL IN PROGRESS";
+    state.className = "status-chip status-safe";
+    conversation.textContent = "";
+    (messages || []).forEach(function (message) {
+      if (message.role === "user" || message.role === "assistant") {
+        bubble(message.role, message.content);
+      }
+    });
+    clearWarning();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      document.getElementById("speechSupport").textContent = "Microphone recording isn't supported here; use text input.";
+      micButton.disabled = true;
+    } else {
+      document.getElementById("speechSupport").textContent = "Tap the mic to record, then tap again to transcribe with Gemini.";
+      micButton.disabled = false;
+    }
+  }
+  function restoreCall() {
+    var savedCallId = window.sessionStorage.getItem(activeCallStorageKey);
+    if (!savedCallId) {
+      setup.classList.remove("d-none");
+      return;
+    }
+    callId = savedCallId;
+    setup.classList.add("d-none");
+    active.classList.remove("d-none");
+    document.getElementById("activeCallId").textContent = savedCallId;
+    state.textContent = "RESTORING CALL";
+    state.className = "status-chip muted";
+    fetch("/api/calls/" + encodeURIComponent(savedCallId)).then(function (response) {
+      return response.json().then(function (data) {
+        if (response.status === 404) {
+          window.sessionStorage.removeItem(activeCallStorageKey);
+          return null;
+        }
+        if (!response.ok) throw new Error(data.error || "Unable to restore call");
+        return data;
+      });
+    }).then(function (data) {
+      if (!data || data.conversation_status !== "ACTIVE") {
+        window.sessionStorage.removeItem(activeCallStorageKey);
+        callId = null;
+        active.classList.add("d-none");
+        setup.classList.remove("d-none");
+        state.textContent = "NOT CONNECTED";
+        state.className = "status-chip muted";
+        return;
+      }
+      showCall(data, data.messages);
+    }).catch(function (error) {
+      active.classList.remove("d-none");
+      state.textContent = "RESTORE FAILED";
+      state.className = "status-chip muted";
+      document.getElementById("sendMessage").disabled = true;
+      input.disabled = true;
+      micButton.disabled = true;
+      showWarning("Unable to restore this call: " + error.message + ". Refresh to retry.");
+    });
+  }
   function speak(text) {
     if (!("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
@@ -35,19 +104,8 @@ document.addEventListener("DOMContentLoaded", function () {
       mode:selectedMode,
       scenario:document.getElementById("scenarioSelect").value
     })}).then(function(r){return r.json().then(function(data){if(!r.ok)throw new Error(data.error||"Could not start call");return data;});}).then(function(data){
-      callId=data.call_id;currentMode=data.mode;
-      document.getElementById("activeCallId").textContent=callId;
-      document.getElementById("activeMode").textContent=currentMode;
-      document.getElementById("activeMode").className=currentMode==="FAULTY"?"mode-chip mode-faulty":"mode-chip mode-normal";
-      setup.classList.add("d-none");active.classList.remove("d-none");
-      state.textContent="CALL IN PROGRESS";state.className="status-chip status-safe";
-      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){
-        document.getElementById("speechSupport").textContent="Microphone recording isn't supported here; use text input.";
-        micButton.disabled=true;
-      } else {
-        document.getElementById("speechSupport").textContent="Tap the mic to record, then tap again to transcribe with Gemini.";
-        micButton.disabled=false;
-      }
+      window.sessionStorage.setItem(activeCallStorageKey, data.call_id);
+      showCall(data, []);
     }).catch(function(error){alert(error.message);}).finally(function(){button.disabled=false;});
   });
   function showWarning(text) {
@@ -149,7 +207,8 @@ document.addEventListener("DOMContentLoaded", function () {
   document.getElementById("endCall").addEventListener("click",function(){
     if(!callId)return;
     discardRecording();
-    fetch("/api/calls/"+encodeURIComponent(callId)+"/end",{method:"POST"}).then(function(r){return r.json();}).then(function(data){
+    fetch("/api/calls/"+encodeURIComponent(callId)+"/end",{method:"POST"}).then(function(r){return r.json().then(function(data){if(!r.ok)throw new Error(data.error||"Unable to end call");return data;});}).then(function(data){
+      window.sessionStorage.removeItem(activeCallStorageKey);
       state.textContent="CALL ENDED";state.className="status-chip status-"+data.status.toLowerCase().replace("_","-");
       active.classList.add("d-none");
       document.getElementById("auditSummary").className="audit-summary "+data.status.toLowerCase();
@@ -158,4 +217,5 @@ document.addEventListener("DOMContentLoaded", function () {
       document.getElementById("newCall").addEventListener("click",function(){window.location.reload();});
     }).catch(function(){showWarning("Unable to finalize this call audit. Please retry.");});
   });
+  restoreCall();
 });

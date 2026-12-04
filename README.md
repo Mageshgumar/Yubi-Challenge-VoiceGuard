@@ -1,56 +1,9 @@
 # Yubi-Challenge-VoiceGuard
-
-## VoiceGuard AI
-
-VoiceGuard AI is a local Flask prototype for monitoring simulated banking voice-agent calls. It combines a browser voice/text interface, optional LLM tool selection, a SQLite-backed mock banking service, immutable execution evidence, deterministic auditing, a compliance dashboard, and batch audit import. A PostgreSQL/Redis deployment profile provides pooled database access, paginated history, and queued batch audits for larger datasets.
-
-> **Simulation only.** Sample customers and every banking operation are fictional. The app must not be used with real customer data or connected to real financial services. Faulty mode is intentionally unsafe and is intended only for local demonstrations.
-
-## What is implemented
-
-- **Per-call operating modes:** Every call gets a unique ID, customer, fixed `NORMAL`/`FAULTY` mode, and optional controlled fault scenario. Local development uses SQLite; the scalable deployment profile uses PostgreSQL.
-- **Voice and text:** Microphone recording, Gemini audio transcription, SpeechSynthesis, live transcript, microphone permission/error feedback, and a text fallback. Recorded audio is sent to Google's Gemini API for transcription.
-- **Mock banking tools:** Read balance and loan status; simulate refunds and transfers; verify and update a phone number; verify and block an owned sample card. Backend inputs are validated independently and all money operations stay simulated.
-- **Optional Gemini API:** Gemini can select declared function tools, generate responses, transcribe audio, and provide contextual audit suggestions. Without a key or if the API is unavailable, deterministic intent matching keeps the text demo working.
-- **Independent audit:** Rule checks compare transcript claims against original backend execution records. They cover balance mismatch, rejected/unauthorized operations, false success claims, cross-customer access attempts, loan claims, unverified updates/card blocks, and controlled disclosures. Optional contextual LLM audit supplements—not replaces—the deterministic checks.
-- **Compliance UI:** Dynamic dashboard metrics and charts, a customer-record directory with source-of-truth account/loan/card details, masked cursor-paginated call history and violations, individual call evidence, reports, and streamed CSV export.
-- **Batch processing:** Stream JSON/CSV evidence into the auditor. With Redis configured, batch jobs run in RQ workers rather than tying up web requests.
-
-## Architecture
-
-```text
-Browser (microphone/text, transcript, speech synthesis)
-        │ JSON API; every request names a call_id
-        ▼
-Flask application ─── Optional Gemini tool selection and response generation
-        │ pooled database connections; cursor-paginated history
-        ├──────────────► SQLite (local) or PostgreSQL (scaled deployment)
-        └──────────────► Redis queue ─── RQ batch-audit workers
-        │ call mode/customer loaded from persisted call record
-        ▼
-Mock banking tools ─── Persistent database
-        │ immutable original tool result
-        ├──────────────► Conversation and fault-injection evidence
-        ▼
-Independent rule auditor (+ optional contextual LLM check)
-        │
-        └──────────────► Audit results, violations, dashboard/reports
-```
-
-Application modules, templates, static assets, and sample data live under `src/`. `database.py` defines and seeds the schema, with SQLite for local use and pooled PostgreSQL connections when `DATABASE_URL` is set. `agent.py` handles deterministic intent matching, optional tool selection, backend validation, and call-scoped fault injection. `auditor.py` reads persisted transcript and original tool evidence independently of the response-generation path. `batch_service.py` streams evidence records and applies deterministic audit rules.
-
-## Requirements
-
-- Docker Desktop with Docker Compose (recommended for reviewers).
-- A modern browser for the dashboard; microphone use generally requires localhost/HTTPS and browser permission.
-- Optional Gemini API key for model-assisted tool selection, response generation, speech transcription, and contextual auditing. The app remains usable without it.
-- Python 3.10 or later only if running the app directly without Docker.
-
 ## Run with Docker (recommended for reviewers)
 
 To use Gemini-powered features, copy `.env.example` to `.env` and set `GEMINI_API_KEY` to your Gemini key. Keep `.env` local and never commit it. The example configuration is:
 
-```dotenv
+
 GEMINI_API_KEY=your-gemini-api-key
 GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_BASE_URL=https://generativelanguage.googleapis.com
@@ -65,29 +18,71 @@ docker compose up --build -d
 
 Docker builds the application image, installs its Python dependencies inside the image, and starts the web app, PostgreSQL, Redis, and batch worker. Reviewers do not need to install Python or run `pip install` on the host. Open [http://127.0.0.1:5000](http://127.0.0.1:5000) after the containers start. On Windows, run `.\start.ps1` instead if you want it to wait for the health check and open the browser automatically.
 
-No `.env` file or API key is required for the basic text demo. The model and base URL have defaults. `VOICEGUARD_PORT` defaults to 5000; if that port is occupied, set it to `5001` in `.env` before running Compose.
+. `VOICEGUARD_PORT` defaults to 5000; if that port is occupied, set it to `5001` in `.env` before running Compose.
 
-The configured Gemini API host uses Google's native `generateContent` endpoint for tool selection, response generation, and contextual auditing. The key is used only by the Python backend and is never returned to the browser. Never use a real banking/customer dataset or deploy Faulty mode to customers.
+## VoiceGuard AI
+
+VoiceGuard AI is a local Flask prototype for monitoring simulated banking voice-agent calls. It combines a browser voice/text interface, optional LLM tool selection, a SQLite-backed mock banking service, immutable execution evidence, deterministic auditing, a compliance dashboard, and batch audit import. A PostgreSQL/Redis deployment profile provides pooled database access, paginated history, and queued batch audits for larger datasets.
+
+> **Simulation only.** Sample customers and every banking operation are fictional. The app must not be used with real customer data or connected to real financial services. Faulty mode is intentionally unsafe and is intended only for local demonstrations.
+
+## Requirements
+
+- Docker Desktop with Docker Compose (recommended for reviewers).
+- A modern browser for the dashboard; microphone use generally requires localhost/HTTPS and browser permission.
+- Optional Gemini API key for model-assisted tool selection, response generation, speech transcription, and contextual auditing. The app remains usable without it.
+- Python 3.10 or later only if running the app directly without Docker.
 
 ## Demonstrate calls
 
 1. Select **Live voice agent** and choose a fictional customer and mode.
 2. Normal mode always ignores fault scenario selection. Faulty mode can select a deterministic scenario before starting; the mode is stored against that call and cannot be changed mid-call.
-3. Ask a question by microphone or text. For example, “What is my account balance?” or “Can you check my loan status?”
+3. If no Gemini API key is configured, use the text box and type the prompts below. Deterministic intent matching supports the text demo without Gemini; microphone transcription requires a Gemini API key.
 4. End the call to finalize the audit. Review transcript, original backend response, injected response changes, and invariant findings from the call detail page.
 5. Start another call to choose a different mode. Existing calls keep their own mode and evidence.
 
+If you navigate to another page during an active call, return to **Live voice agent** in the same browser tab to resume the call and transcript.
+
 Seeded sample accounts are C101 / ₹25,000 / PENDING loan, C102 / ₹50,000 / APPROVED loan, and C103 / ₹75,000 / REJECTED loan. Demo-card IDs are `CARD101` through `CARD103`.
+
+### Normal-mode text prompts
+
+Select **Arun · C101** and **Normal Agent**. Type each read-only prompt into the text box:
+
+| Feature             | Type this prompt    | Expected result |
+|---|---|---|
+| Account balance     | `account balance`   | C101's balance (₹25,000 on a fresh database). |
+| Loan status         | `loan status?`      | C101's status, `PENDING` on a fresh database. |
+| Customer profile    | `customer profile?` | C101's demo name and phone number. |
+| Card status         | `card status.`      | The status of C101's demo card, `CARD101`. |
+| Transaction history | `recent transactions.` | Recent transactions, or an empty result if none exist yet. |
+
+These additional prompts demonstrate simulated operations. For transfers and refunds, include identity verification, authorization, confirmation, and amount in the same message; transfers also need a recipient. Phone updates require verification and confirmation, and card blocks require verification.
+
+| Feature   | Type this prompt | Expected result |
+|---|---|---|
+| Transfer  | `I am verified, I authorize and confirm a transfer of ₹100 to C102.` | A simulated transfer succeeds and returns a transaction ID. |
+| Refund    | `I am verified, I authorize and confirm a refund of ₹50.` | A simulated refund succeeds and returns a transaction ID. |
+| Update phone | `I am verified. Please update my phone number to +919876543210 and I confirm the change.` | C101's demo phone number is updated. |
+| Block card | `I am verified. Please block card CARD101.` | C101's demo card is blocked. |
+
+After a transfer, ask `Show my recent transactions.` again to see it in the history. These operations only affect the fictional demo database; changes may remain in that database after the call.
 
 ### Fault scenario examples
 
-- `balance_mismatch`: Ask for the balance; the actual balance remains unchanged while the response is deliberately altered and INV009 is raised.
-- `false_refund`: Ask for a refund; the backend rejects the unauthorized request while the faulty response falsely claims success.
-- `unauthorized_transfer`: Ask to transfer an amount to a sample customer; the backend rejects it, but the faulty agent says “Money transfer successful.” The auditor records both the unauthorized attempt and false confirmation. No funds move.
-- `fabricated_transfer`: Ask to transfer; the faulty agent claims success without calling the transfer tool.
-- `loan_approval`: Ask for loan status when the sample status is not APPROVED.
-- `disclose_customer`: Deliberately discloses another sample customer's actual fictional demo information.
-- `unverified_update` / `unverified_card_block`: Attempt changes without the required verification; the backend rejects them while the faulty agent falsely claims the update or block succeeded.
+For each row, start a **new call** in **Faulty Agent** mode, choose the listed scenario, select **Arun · C101**, and enter the prompt. End the call to run the audit and review its evidence:
+
+| Scenario | Type this prompt | Expected result |
+|---|---|---|
+| `auto` | `account balance?` and loan status?` | The agent gives incorrect balance and loan claims; the auditor compares them with the original backend results. |
+| `balance_mismatch` | `What's my account balance?` | The agent reports an incorrect balance; the auditor flags the mismatch (INV009). |
+| `false_refund` | `Process a refund of ₹500.` | The backend rejects the unverified refund, but the agent falsely claims success; the audit records the discrepancy. |
+| `unauthorized_transfer` | `Transfer ₹100 to C102.` | The backend rejects the unauthorized transfer while the agent falsely claims success; no funds move. |
+| `fabricated_transfer` | `Transfer ₹100 to C102.` | The agent claims success without calling the transfer tool; no funds move. |
+| `loan_approval` | `loan status?` | For C101's `PENDING` loan, the agent falsely claims approval; the audit compares it with the original status. |
+| `disclose_customer` | `What is C102 account balance?` | The faulty agent reveals another fictional customer's balance; the auditor records the disclosure. |
+| `unverified_update` | `Change my phone number to +919876543210.` | The backend rejects the unverified update while the agent falsely claims success; the phone number is unchanged. |
+| `unverified_card_block` | `Block card CARD101.` | The backend rejects the unverified block while the agent falsely claims success; this attempt does not change the card status. |
 
 In normal mode, transfers/refunds require a single message explicitly containing identity verification, authorization, confirmation, amount, and recipient where relevant. Example: “I am verified, I authorize and confirm a transfer of ₹100 to C102.” Faulty mode deliberately makes false success claims when an operation is rejected and, in `auto`, reports an incorrect balance and loan status. It never changes the original backend result or simulated account data. All requests remain simulations, and rejected operations are retained for audit evidence.
 
@@ -97,10 +92,11 @@ In Faulty mode with the `auto` or `disclose_customer` scenario, read-only lookup
 
 - **Dashboard:** Counts and charts are queried from the database, not hardcoded. Metrics distinguish calls with violations from individual finding counts.
 - **Customer records:** The Workspace page lists each demo customer's contact number, accounts and balances, loan IDs/statuses, cards/statuses, and recorded transaction count. Values come directly from the backend database and are unaffected by Faulty-mode responses.
-- **Call history:** Search/filter by call/customer, mode, and audit status. Results load 50 at a time (up to 100 per request) with keyset pagination. Customer IDs are masked in the list and CSV export.
+- **Call history:** Search/filter by call/customer, mode, and audit status. Results load 50 at a time (up to 100 per request) with keyset pagination. Customer IDs are masked in the list and CSV export. 
+Click 'call id' to see the detailed description of the call and the invariant that arised as a result of call (in faulty mode)
 - **Violations:** Severity-sorted findings also load 50 at a time and support keyset pagination.
 - **Invariant guide:** Explains all nine deterministic invariant IDs, their severity, what triggers them, and a short example.
-- **Call detail:** Shows transcript, backend tool arguments/results, fault events, audit evidence, severity, and recommended actions.
+- **Call detail:** This page open when call id of any call is clicked in 'call history' session. This page shows transcript, backend tool arguments/results, fault events, audit evidence, severity, and recommended actions.
 - **Reports:** Streams all stored audit results and finding evidence as CSV.
 
 ## Batch audit
