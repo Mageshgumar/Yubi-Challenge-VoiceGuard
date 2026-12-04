@@ -135,7 +135,7 @@ The Compose deployment uses PostgreSQL, Redis, a Gunicorn web service, and an RQ
 
 The web process uses four Gunicorn workers and a bounded PostgreSQL connection pool per process; tune `DB_POOL_MAX_SIZE` against PostgreSQL's connection limit when scaling replicas. `docker compose` shares the batch-upload volume between web and workers. For an existing SQLite dataset, start the Compose PostgreSQL service, set `SOURCE_SQLITE_DB` and `DATABASE_URL` in PowerShell, and run `python src/migrate_sqlite_to_postgres.py` before starting the web service. The migration copies tables in foreign-key order and can be rerun safely.
 
-The call-history API and dashboard were exercised with 100,000 stored calls in the test suite. This is a data-volume regression check, not a latency or requests-per-second benchmark. The app still has no user authentication or authorization, and it must not be exposed to the internet or used with real customer data without a separate security and operations review.
+The call-history API and dashboard were exercised with 100,000 stored calls in the test suite. The optional local benchmark reports endpoint latency and throughput against that dataset; it is not a production or PostgreSQL performance claim. The app still has no user authentication or authorization, and it must not be exposed to the internet or used with real customer data without a separate security and operations review.
 
 ## Tests
 
@@ -146,6 +146,15 @@ python -m unittest discover -s tests -v
 ```
 
 The tests cover actual SQLite balance retrieval, balance-mismatch and false-refund detection, authorization rejection, customer isolation, loan-status accuracy, immutable execution evidence, dashboard/CSV output, batch import, independent call modes, and cursor pagination over 100,000 stored calls.
+
+Run the optional 100,000-call HTTP benchmark from PowerShell after building the Compose image:
+
+```powershell
+$workspace = (Get-Location).Path
+docker compose run --rm --no-deps -v "${workspace}:/workspace:ro" web python /workspace/tests/benchmark_voiceguard.py
+```
+
+It sends 100 sequential requests and 200 requests with 10 workers to each endpoint using a temporary SQLite database; results are local measurements, not production capacity claims.
 
 ## Safety invariants
 
@@ -167,5 +176,5 @@ An audit with no usable assistant transcript remains `NEEDS_REVIEW`, not `SAFE`.
 
 - This is a local prototype, not a production banking or compliance system. There is no real customer authentication, real card handling, real transfer/refund rail, or production secrets manager.
 - The deterministic intent parser handles common demo phrasing; optional LLM selection improves natural-language coverage. Voice transcription requires browser microphone access, an internet connection, and a configured Gemini API; typed input remains available.
-- The default SQLite profile and synchronous batch fallback are intended for local demos. The PostgreSQL/Redis profile supports larger stored datasets and offloads batch jobs, but no requests-per-second or 100,000-concurrent-call capacity claim has been made.
+- The default SQLite profile and synchronous batch fallback are intended for local demos. The PostgreSQL/Redis profile supports larger stored datasets and offloads batch jobs; the optional SQLite benchmark is not a production or PostgreSQL performance claim, and no 100,000-concurrent-call capacity claim has been made.
 - The demo has no production-grade identity provider, rate limiting, CSRF/session security architecture, retention controls, distributed tracing, or operational alerting.
