@@ -426,7 +426,7 @@ def create_app(test_config=None):
 
     @app.post("/api/transcribe")
     def transcribe_speech():
-        if not uses_gemini_native() or not os.getenv("OPENAI_API_KEY"):
+        if not uses_gemini_native() or not os.getenv("GEMINI_API_KEY"):
             return jsonify({"error": "Gemini speech transcription is not configured."}), 503
         upload = request.files.get("audio")
         if upload is None:

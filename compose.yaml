@@ -38,9 +38,9 @@ services:
       DB_POOL_TIMEOUT: "15"
       MAX_UPLOAD_BYTES: "268435456"
       BATCH_CONTEXTUAL_AUDIT: "${BATCH_CONTEXTUAL_AUDIT:-false}"
-      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
-      OPENAI_MODEL: "${OPENAI_MODEL:-gemini-3.5-flash-lite}"
-      OPENAI_BASE_URL: "${OPENAI_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai/}"
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+      GEMINI_MODEL: "${GEMINI_MODEL:-gemini-3.5-flash-lite}"
+      GEMINI_BASE_URL: "${GEMINI_BASE_URL:-https://generativelanguage.googleapis.com}"
     ports:
       - "127.0.0.1:5000:5000"
     volumes:

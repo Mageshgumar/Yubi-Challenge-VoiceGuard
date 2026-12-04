@@ -284,7 +284,7 @@ def _llm_http_error_detail(error):
 
 
 def _llm_select(db_path, call_id, text):
-    key = os.getenv("OPENAI_API_KEY")
+    key = os.getenv("GEMINI_API_KEY")
     if not key:
         return None
     with connection(db_path) as db:
@@ -323,11 +323,11 @@ def _llm_select(db_path, call_id, text):
             text_response = "".join(part.get("text", "") for part in parts).strip()
             return None, {}, text_response
 
-        endpoint = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/") + "/chat/completions"
+        endpoint = os.getenv("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com").rstrip("/") + "/chat/completions"
         messages = [{"role": "system", "content": SYSTEM_PROMPT}]
         messages.extend({"role": row["role"], "content": row["content"]} for row in reversed(history))
         payload = {
-            "model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+            "model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
             "messages": messages,
             "tools": TOOL_SCHEMAS,
             "tool_choice": "auto",
@@ -356,7 +356,7 @@ def _llm_select(db_path, call_id, text):
 
 
 def _llm_response(text, tool_name, result, fallback):
-    key = os.getenv("OPENAI_API_KEY")
+    key = os.getenv("GEMINI_API_KEY")
     if not key:
         return fallback
     try:
@@ -371,9 +371,9 @@ def _llm_response(text, tool_name, result, fallback):
             parts = data["candidates"][0]["content"]["parts"]
             generated = "".join(part.get("text", "") for part in parts).strip()
         else:
-            endpoint = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/") + "/chat/completions"
+            endpoint = os.getenv("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com").rstrip("/") + "/chat/completions"
             payload = {
-                "model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+                "model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
                 "messages": [
                     {"role": "system", "content": SYSTEM_PROMPT},
                     {"role": "user", "content": text},

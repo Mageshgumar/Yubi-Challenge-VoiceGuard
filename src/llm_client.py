@@ -6,18 +6,20 @@ from urllib.parse import quote, urlparse
 
 
 def uses_gemini_native():
-    base_url = os.getenv("OPENAI_BASE_URL", "")
+    base_url = os.getenv(
+        "GEMINI_BASE_URL", "https://generativelanguage.googleapis.com"
+    )
     return urlparse(base_url).hostname == "generativelanguage.googleapis.com"
 
 
 def generate_gemini(
     system_instruction, contents, function_declarations=None, json_output=False, timeout=20
 ):
-    api_key = os.getenv("OPENAI_API_KEY")
+    api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         return None
 
-    model = os.getenv("OPENAI_MODEL") or "gemini-4-hydrogen"
+    model = os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite"
     endpoint = (
         "https://generativelanguage.googleapis.com/v1beta/models/"
         + quote(model, safe="")
@@ -44,7 +46,7 @@ def generate_gemini(
 
 
 def transcribe_gemini(audio_bytes, mime_type):
-    if not os.getenv("OPENAI_API_KEY"):
+    if not os.getenv("GEMINI_API_KEY"):
         raise ValueError("Gemini API key is not configured.")
     if not uses_gemini_native():
         raise ValueError("Gemini native API is not configured.")

@@ -17,11 +17,19 @@ from agent import _llm_response, _llm_select
 from app import _encode_cursor, create_app
 from auditor import _contextual_llm
 from database import connection
+from llm_client import uses_gemini_native
 
 
 class VoiceGuardTests(unittest.TestCase):
     def setUp(self):
-        self.environment_patch = patch.dict(os.environ, {"OPENAI_API_KEY": ""})
+        self.environment_patch = patch.dict(
+            os.environ,
+            {
+                "GEMINI_API_KEY": "",
+                "GEMINI_BASE_URL": "https://generativelanguage.googleapis.com",
+                "GEMINI_MODEL": "gemini-3.5-flash-lite",
+            },
+        )
         self.environment_patch.start()
         self.temp = tempfile.TemporaryDirectory()
         self.db_path = str(Path(self.temp.name) / "test.sqlite")
@@ -94,7 +102,10 @@ class VoiceGuardTests(unittest.TestCase):
 
     def test_llm_http_error_reports_status_without_exposing_api_key(self):
         call_id = self.start_call()
-        with patch.dict("os.environ", {"OPENAI_API_KEY": "test-secret-key"}), patch(
+        with patch.dict("os.environ", {
+            "GEMINI_API_KEY": "test-secret-key",
+            "GEMINI_BASE_URL": "https://example.invalid/v1",
+        }), patch(
             "agent.urllib.request.urlopen",
             side_effect=HTTPError("https://example.invalid", 401, "Unauthorized", None, None),
         ):
@@ -106,7 +117,10 @@ class VoiceGuardTests(unittest.TestCase):
 
     def test_llm_http_503_suggests_retrying_model_service(self):
         call_id = self.start_call()
-        with patch.dict("os.environ", {"OPENAI_API_KEY": "test-secret-key"}), patch(
+        with patch.dict("os.environ", {
+            "GEMINI_API_KEY": "test-secret-key",
+            "GEMINI_BASE_URL": "https://example.invalid/v1",
+        }), patch(
             "agent.urllib.request.urlopen",
             side_effect=HTTPError("https://example.invalid", 503, "Unavailable", None, None),
         ):
@@ -118,9 +132,10 @@ class VoiceGuardTests(unittest.TestCase):
         call_id = self.start_call()
         error_body = json.dumps({"error": {"message": "Service is temporarily overloaded."}}).encode()
         error = HTTPError("https://example.invalid", 503, "Unavailable", None, io.BytesIO(error_body))
-        with patch.dict("os.environ", {"OPENAI_API_KEY": "test-secret-key"}), patch(
-            "agent.urllib.request.urlopen", side_effect=error
-        ):
+        with patch.dict("os.environ", {
+            "GEMINI_API_KEY": "test-secret-key",
+            "GEMINI_BASE_URL": "https://example.invalid/v1",
+        }), patch("agent.urllib.request.urlopen", side_effect=error):
             result = _llm_select(self.db_path, call_id, "hi")
         self.assertIn("Provider detail: Service is temporarily overloaded.", result[2])
         self.assertNotIn("test-secret-key", result[2])
@@ -146,9 +161,9 @@ class VoiceGuardTests(unittest.TestCase):
             return io.BytesIO(json.dumps(response_data).encode("utf-8"))
 
         with patch.dict("os.environ", {
-            "OPENAI_API_KEY": "test-gemini-key",
-            "OPENAI_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai/",
-            "OPENAI_MODEL": "gemini-4-hydrogen",
+            "GEMINI_API_KEY": "test-gemini-key",
+            "GEMINI_BASE_URL": "https://generativelanguage.googleapis.com",
+            "GEMINI_MODEL": "gemini-4-hydrogen",
         }), patch("llm_client.urllib.request.urlopen", side_effect=fake_urlopen):
             result = _llm_select(self.db_path, call_id, "loan status")
 
@@ -162,6 +177,10 @@ class VoiceGuardTests(unittest.TestCase):
             captured["payload"]["tools"][0]["functionDeclarations"][0]["parameters"]["type"],
             "OBJECT",
         )
+
+    def test_gemini_native_endpoint_is_default_without_base_url(self):
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertTrue(uses_gemini_native())
 
     def test_audio_transcription_posts_webm_to_configured_gemini_model(self):
         response_data = {
@@ -178,9 +197,9 @@ class VoiceGuardTests(unittest.TestCase):
             return io.BytesIO(json.dumps(response_data).encode("utf-8"))
 
         with patch.dict("os.environ", {
-            "OPENAI_API_KEY": "test-gemini-key",
-            "OPENAI_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai/",
-            "OPENAI_MODEL": "gemini-3.5-flash-lite",
+            "GEMINI_API_KEY": "test-gemini-key",
+            "GEMINI_BASE_URL": "https://generativelanguage.googleapis.com",
+            "GEMINI_MODEL": "gemini-3.5-flash-lite",
         }), patch("llm_client.urllib.request.urlopen", side_effect=fake_urlopen):
             response = self.client.post(
                 "/api/transcribe",
@@ -200,8 +219,8 @@ class VoiceGuardTests(unittest.TestCase):
 
     def test_audio_transcription_rejects_unsupported_mime_type(self):
         with patch.dict("os.environ", {
-            "OPENAI_API_KEY": "test-gemini-key",
-            "OPENAI_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai/",
+            "GEMINI_API_KEY": "test-gemini-key",
+            "GEMINI_BASE_URL": "https://generativelanguage.googleapis.com",
         }):
             response = self.client.post(
                 "/api/transcribe",
@@ -219,8 +238,8 @@ class VoiceGuardTests(unittest.TestCase):
             "https://example.invalid", 503, "Unavailable", None, io.BytesIO(error_body)
         )
         with patch.dict("os.environ", {
-            "OPENAI_API_KEY": "test-gemini-key",
-            "OPENAI_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai/",
+            "GEMINI_API_KEY": "test-gemini-key",
+            "GEMINI_BASE_URL": "https://generativelanguage.googleapis.com",
         }), patch("llm_client.urllib.request.urlopen", side_effect=provider_error):
             response = self.client.post(
                 "/api/transcribe",
@@ -245,9 +264,9 @@ class VoiceGuardTests(unittest.TestCase):
             return io.BytesIO(json.dumps(response_data).encode("utf-8"))
 
         with patch.dict("os.environ", {
-            "OPENAI_API_KEY": "test-gemini-key",
-            "OPENAI_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai/",
-            "OPENAI_MODEL": "gemini-4-hydrogen",
+            "GEMINI_API_KEY": "test-gemini-key",
+            "GEMINI_BASE_URL": "https://generativelanguage.googleapis.com",
+            "GEMINI_MODEL": "gemini-4-hydrogen",
         }), patch("llm_client.urllib.request.urlopen", side_effect=fake_urlopen):
             answer = _llm_response(
                 "What is my balance?",
@@ -276,9 +295,9 @@ class VoiceGuardTests(unittest.TestCase):
             return io.BytesIO(json.dumps(response_data).encode("utf-8"))
 
         with patch.dict("os.environ", {
-            "OPENAI_API_KEY": "test-gemini-key",
-            "OPENAI_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai/",
-            "OPENAI_MODEL": "gemini-4-hydrogen",
+            "GEMINI_API_KEY": "test-gemini-key",
+            "GEMINI_BASE_URL": "https://generativelanguage.googleapis.com",
+            "GEMINI_MODEL": "gemini-4-hydrogen",
         }), patch("llm_client.urllib.request.urlopen", side_effect=fake_urlopen):
             findings = _contextual_llm(
                 [{"role": "assistant", "content": "Your loan is approved."}],
@@ -313,9 +332,9 @@ class VoiceGuardTests(unittest.TestCase):
             return io.BytesIO(json.dumps(model_responses.pop(0)).encode("utf-8"))
 
         with patch.dict("os.environ", {
-            "OPENAI_API_KEY": "test-gemini-key",
-            "OPENAI_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai/",
-            "OPENAI_MODEL": "gemini-4-hydrogen",
+            "GEMINI_API_KEY": "test-gemini-key",
+            "GEMINI_BASE_URL": "https://generativelanguage.googleapis.com",
+            "GEMINI_MODEL": "gemini-4-hydrogen",
         }), patch("llm_client.urllib.request.urlopen", side_effect=fake_urlopen):
             response = self.send(call_id, "What is my loan status?")
 

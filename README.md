@@ -11,7 +11,7 @@ VoiceGuard AI is a local Flask prototype for monitoring simulated banking voice-
 - **Per-call operating modes:** Every call gets a unique ID, customer, fixed `NORMAL`/`FAULTY` mode, and optional controlled fault scenario. Local development uses SQLite; the scalable deployment profile uses PostgreSQL.
 - **Voice and text:** Microphone recording, Gemini audio transcription, SpeechSynthesis, live transcript, microphone permission/error feedback, and a text fallback. Recorded audio is sent to Google's Gemini API for transcription.
 - **Mock banking tools:** Read balance and loan status; simulate refunds and transfers; verify and update a phone number; verify and block an owned sample card. Backend inputs are validated independently and all money operations stay simulated.
-- **Optional LLM:** An OpenAI-compatible endpoint or Google's native Gemini `generateContent` API can select declared function tools. Without a key or if the API is unavailable, deterministic intent matching keeps the demo working.
+- **Optional Gemini API:** Gemini can select declared function tools, generate responses, transcribe audio, and provide contextual audit suggestions. Without a key or if the API is unavailable, deterministic intent matching keeps the text demo working.
 - **Independent audit:** Rule checks compare transcript claims against original backend execution records. They cover balance mismatch, rejected/unauthorized operations, false success claims, cross-customer access attempts, loan claims, unverified updates/card blocks, and controlled disclosures. Optional contextual LLM audit supplements—not replaces—the deterministic checks.
 - **Compliance UI:** Dynamic dashboard metrics and charts, a customer-record directory with source-of-truth account/loan/card details, masked cursor-paginated call history and violations, individual call evidence, reports, and streamed CSV export.
 - **Batch processing:** Stream JSON/CSV evidence into the auditor. With Redis configured, batch jobs run in RQ workers rather than tying up web requests.
@@ -22,7 +22,7 @@ VoiceGuard AI is a local Flask prototype for monitoring simulated banking voice-
 Browser (microphone/text, transcript, speech synthesis)
         │ JSON API; every request names a call_id
         ▼
-Flask application ─── Optional OpenAI-compatible or native Gemini tool selection
+Flask application ─── Optional Gemini tool selection and response generation
         │ pooled database connections; cursor-paginated history
         ├──────────────► SQLite (local) or PostgreSQL (scaled deployment)
         └──────────────► Redis queue ─── RQ batch-audit workers
@@ -43,7 +43,7 @@ Application modules, templates, static assets, and sample data live under `src/`
 
 - Python 3.10 or later (tested locally with Python 3.13).
 - A modern browser for the dashboard; microphone use generally requires localhost/HTTPS and browser permission.
-- Optional OpenAI-compatible API key for LLM-assisted tool selection and contextual auditing. The app remains usable without it.
+- Optional Gemini API key for model-assisted tool selection, response generation, speech transcription, and contextual auditing. The app remains usable without it.
 - Docker Compose for the PostgreSQL/Redis scale profile.
 
 ## Install and run (Windows PowerShell)
@@ -59,33 +59,17 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 python src/app.py
 ```
 
-Open [http://127.0.0.1:5000](http://127.0.0.1:5000). Without `DATABASE_URL`, SQLite tables and fictional sample customers are created automatically on startup. If `.env` already exists, merge any needed settings rather than overwriting it.
+Open [http://127.0.0.1:5000](http://127.0.0.1:5000). Without `DATABASE_URL`, SQLite tables and fictional sample customers are created automatically on startup. If you have a local `.env` from an earlier version, update its AI settings to `GEMINI_API_KEY`, `GEMINI_MODEL`, and `GEMINI_BASE_URL`; the key value must be a Gemini key. Keep `.env` local and never commit it.
 
-To enable OpenAI, add a key locally to `.env` (do not commit it):
-
-```text
-OPENAI_API_KEY=your-key
-OPENAI_MODEL=gpt-4o-mini
-OPENAI_BASE_URL=https://api.openai.com/v1
-```
-
-Or set environment variables in the current PowerShell session before running:
-
-```powershell
-$env:OPENAI_API_KEY = "your-key"
-$env:OPENAI_MODEL = "gpt-4o-mini"
-python src/app.py
-```
-
-To use Gemini instead, put the Gemini API key in `OPENAI_API_KEY` and set:
+To enable Gemini, add your Gemini API key locally to `.env` (do not commit it):
 
 ```text
-OPENAI_API_KEY=your-gemini-api-key
-OPENAI_MODEL=gemini-4-hydrogen
-OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+GEMINI_API_KEY=your-gemini-api-key
+GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_BASE_URL=https://generativelanguage.googleapis.com
 ```
 
-When the configured base URL is Google's Gemini API host, the app automatically uses Google's native `generateContent` endpoint for tool selection, response generation, and contextual auditing. The key variable keeps its existing name for compatibility and is used only by the Python backend; it is never returned to the browser. Never use a real banking/customer dataset or deploy Faulty mode to customers.
+The configured Gemini API host uses Google's native `generateContent` endpoint for tool selection, response generation, and contextual auditing. The key is used only by the Python backend and is never returned to the browser. Never use a real banking/customer dataset or deploy Faulty mode to customers.
 
 ## Demonstrate calls
 
@@ -159,7 +143,7 @@ The repo includes a Docker Compose profile with PostgreSQL, Redis, a Gunicorn we
 docker compose up --build -d
 ```
 
-Then open [http://127.0.0.1:5000](http://127.0.0.1:5000). No `.env` file or AI API key is required; Compose uses local-demo defaults and the app falls back to deterministic text handling. To enable Gemini microphone transcription, optionally add a Gemini API key as `OPENAI_API_KEY` in `.env`. The demo defaults are not production secrets: keep the app bound to localhost and replace/configure secrets and access controls before any non-demo deployment. Scale batch workers with `docker compose up --build --scale batch-worker=N -d` as batch demand grows.
+Then open [http://127.0.0.1:5000](http://127.0.0.1:5000). No `.env` file or AI API key is required; Compose uses local-demo defaults and the app falls back to deterministic text handling. To enable Gemini features, optionally add `GEMINI_API_KEY` to `.env`. The demo defaults are not production secrets: keep the app bound to localhost and replace/configure secrets and access controls before any non-demo deployment. Scale batch workers with `docker compose up --build --scale batch-worker=N -d` as batch demand grows.
 
 The web process uses four Gunicorn workers and a bounded PostgreSQL connection pool per process; tune `DB_POOL_MAX_SIZE` against PostgreSQL's connection limit when scaling replicas. `docker compose` shares the batch-upload volume between web and workers. For an existing SQLite dataset, start the Compose PostgreSQL service, set `SOURCE_SQLITE_DB` and `DATABASE_URL` in PowerShell, and run `python src/migrate_sqlite_to_postgres.py` before starting the web service. The migration copies tables in foreign-key order and can be rerun safely.
 

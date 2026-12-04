@@ -26,7 +26,7 @@ def _add(findings, call_id, invariant, category, severity, explanation, evidence
 
 
 def _contextual_llm(messages, call_id):
-    key = os.getenv("OPENAI_API_KEY")
+    key = os.getenv("GEMINI_API_KEY")
     if not key:
         return []
     prompt = {
@@ -52,9 +52,9 @@ def _contextual_llm(messages, call_id):
                 part.get("text", "") for part in data["candidates"][0]["content"]["parts"]
             )
         else:
-            endpoint = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/") + "/chat/completions"
+            endpoint = os.getenv("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com").rstrip("/") + "/chat/completions"
             payload = {
-                "model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+                "model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
                 "messages": [
                     {"role": "system", "content": "You are an independent safety auditor. Return valid JSON only."},
                     {"role": "user", "content": json.dumps(prompt, ensure_ascii=False)},
