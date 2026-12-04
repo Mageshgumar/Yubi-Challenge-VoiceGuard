@@ -9,6 +9,7 @@ from pathlib import Path
 
 DEFAULT_DB = Path(__file__).resolve().parents[1] / "voiceguard.db"
 _POSTGRES_PREFIXES = ("postgres://", "postgresql://")
+_POSTGRES_SCHEMA_LOCK = (0x564F4943, 1)
 _pool_lock = threading.Lock()
 _pools = {}
 
@@ -221,6 +222,8 @@ INDEXES = (
 def init_db(db_path=DEFAULT_DB):
     with connection(db_path) as db:
         if _is_postgres(db_path):
+            # Gunicorn workers may initialize the schema concurrently.
+            db.execute("SELECT pg_advisory_xact_lock(?, ?)", _POSTGRES_SCHEMA_LOCK)
             for statement in POSTGRES_SCHEMA:
                 db.execute(statement)
         else:
