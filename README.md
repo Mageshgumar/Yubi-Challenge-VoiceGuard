@@ -153,11 +153,13 @@ The batch page reports actual elapsed wall-clock processing time and average tim
 
 ## Scalable deployment profile
 
-The repo includes a Docker Compose profile with PostgreSQL, Redis, a Gunicorn web service, and an RQ batch worker. The UI binds to localhost; this is a scale-oriented demo deployment, **not** a production banking service.
+The repo includes a Docker Compose profile with PostgreSQL, Redis, a Gunicorn web service, and an RQ batch worker. From the repository root, start the complete app with one command:
 
-1. Copy `.env.example` to `.env` only if you do not already have an `.env`; otherwise add `FLASK_SECRET_KEY` and a URL-safe `POSTGRES_PASSWORD` to the existing file. Generate values with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
-2. Start the services with `docker compose up --build --scale batch-worker=2 -d`.
-3. Open [http://127.0.0.1:5000](http://127.0.0.1:5000). Scale workers with `--scale batch-worker=N` as batch demand grows.
+```powershell
+docker compose up --build -d
+```
+
+Then open [http://127.0.0.1:5000](http://127.0.0.1:5000). No `.env` file or AI API key is required; Compose uses local-demo defaults and the app falls back to deterministic text handling. To enable Gemini microphone transcription, optionally add a Gemini API key as `OPENAI_API_KEY` in `.env`. The demo defaults are not production secrets: keep the app bound to localhost and replace/configure secrets and access controls before any non-demo deployment. Scale batch workers with `docker compose up --build --scale batch-worker=N -d` as batch demand grows.
 
 The web process uses four Gunicorn workers and a bounded PostgreSQL connection pool per process; tune `DB_POOL_MAX_SIZE` against PostgreSQL's connection limit when scaling replicas. `docker compose` shares the batch-upload volume between web and workers. For an existing SQLite dataset, start the Compose PostgreSQL service, set `SOURCE_SQLITE_DB` and `DATABASE_URL` in PowerShell, and run `python src/migrate_sqlite_to_postgres.py` before starting the web service. The migration copies tables in foreign-key order and can be rerun safely.
 

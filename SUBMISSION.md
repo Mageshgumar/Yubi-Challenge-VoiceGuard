@@ -17,7 +17,7 @@ Banking voice agents can disclose customer data, invent account facts, or claim 
 3. End the call to audit it, then review the transcript, evidence, findings, dashboard, or export.
 4. Preview and upload sample JSON or a CSV/JSON batch to review processing results.
 
-Backend evidence and deterministic rules are authoritative; LLMs assist language handling only. Faulty mode injects demo failures. PostgreSQL/Redis support scaling; SQLite keeps local setup simple. Run `python src/app.py`; test with `python -m unittest discover -s tests -v`.
+Backend evidence and deterministic rules are authoritative; LLMs assist language handling only. Faulty mode injects demo failures. PostgreSQL/Redis support scaling; SQLite keeps local setup simple. Run the Docker deployment with `docker compose up --build -d`; test with `python -m unittest discover -s tests -v`.
 
 ## 3. User Interface Design
 

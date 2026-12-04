@@ -4,7 +4,7 @@ services:
     environment:
       POSTGRES_DB: voiceguard
       POSTGRES_USER: voiceguard
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-voiceguard-demo-only}"
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
@@ -29,8 +29,8 @@ services:
   web:
     build: .
     environment: &app_environment
-      FLASK_SECRET_KEY: "${FLASK_SECRET_KEY:?Set FLASK_SECRET_KEY in .env}"
-      DATABASE_URL: "postgresql://voiceguard:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/voiceguard"
+      FLASK_SECRET_KEY: "${FLASK_SECRET_KEY:-voiceguard-local-demo-secret-not-for-production}"
+      DATABASE_URL: "postgresql://voiceguard:${POSTGRES_PASSWORD:-voiceguard-demo-only}@postgres:5432/voiceguard"
       REDIS_URL: redis://redis:6379/0
       BATCH_UPLOAD_DIR: /data/batches
       DB_POOL_MIN_SIZE: "1"
