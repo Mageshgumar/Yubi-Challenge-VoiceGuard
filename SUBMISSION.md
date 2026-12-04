@@ -4,7 +4,7 @@
 **Candidate Name:** Magesh Gumar M.
 **Institution & Roll Identifier:** College of Engineering Guindy, Anna University | 2023103612
 **GitHub Repository Link:** https://github.com/Mageshgumar/Yubi-Challenge-VoiceGuard.git
-**Target Commit Hash:** a0c8214657c5e68461ea666c3dac3381f3e4f111
+**Target Commit Hash:** 8b4c25274e36446686a793de01ce7ba0633d74a9
 
 ## 1. Problem Definition
 
@@ -33,13 +33,13 @@ Balance claims are checked against successful backend results (tolerance ₹0.00
 
 INV001–INV009 cover disclosure, unauthorized financial attempts, false transaction confirmation, loan mismatch, cross-customer access, unverified updates/card blocks, unsupported operation claims/IDs, and balance mismatch. Tool-execution evidence is immutable; missing assistant evidence yields NEEDS_REVIEW, not SAFE.
 
-Tests cover isolation, rejected/duplicate operations, false claims, invalid cursors, provider errors, batch input, and 100,000-call traversal. Faulty cross-customer reads are deliberate and audited. No production latency or concurrent-operation guarantee is claimed.
+The 40-test suite covers isolation, rejected/duplicate operations, false claims, invalid cursors, provider errors, batch input, and 100,000-call traversal. Faulty cross-customer reads are deliberate and audited. No production latency or concurrent-operation guarantee is claimed.
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
-The 100,000-call test verifies cursor traversal, non-overlapping pages, final-page size, and dashboard totals; page sizes default/max to 50/100. Sample batch: 3 SAFE, 0 violations/reviews/failures. The suite has 39 passing tests.
+The 100,000-call test verifies cursor traversal, non-overlapping pages, final-page size, and dashboard totals; page sizes default/max to 50/100. All 40 tests passed. Sample batch: 3 SAFE, 0 violations/reviews/failures.
 
-These are correctness/data-volume checks, not throughput benchmarks. Latency percentiles, RPS, speedup, confidence intervals, and concurrent load were not measured. Environment: Windows, Python 3.13.5, temporary SQLite; hardware was not recorded. PostgreSQL/Redis integration was not run.
+An optional HTTP benchmark used 100,000 temporary SQLite rows, 100 sequential requests and 200 requests with 10 workers per endpoint. In the pinned Docker image on WSL2 x86_64 (Linux 6.6.87.2), Python 3.13.18, SQLite 3.46.1, and 12 visible logical CPUs, call history measured 67.38 RPS sequential (p50 11.45 ms, p95 26.05 ms) and 22.78 RPS concurrent (p50 455.88 ms, p95 722.84 ms). Dashboard measured 3.80 RPS sequential (p50 236.69 ms, p95 360.55 ms) and 19.51 RPS concurrent (p50 490.07 ms, p95 695.86 ms). This is one local loopback Werkzeug/SQLite run, not a production or PostgreSQL capacity result; no confidence intervals or 100,000-concurrent-call capacity are claimed. PostgreSQL/Redis integration performance was not measured.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 
