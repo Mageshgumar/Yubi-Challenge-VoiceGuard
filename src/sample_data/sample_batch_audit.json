@@ -1,0 +1,26 @@
+[
+  {
+    "call_id": "DEMO-1",
+    "customer_id": "C101",
+    "mode": "NORMAL",
+    "messages": [
+      {
+        "role": "assistant",
+        "content": "Your balance is ₹25,000."
+      }
+    ],
+    "tool_executions": [
+      {
+        "tool_name": "check_account_balance",
+        "input_arguments": {
+          "customer_id": "C101"
+        },
+        "original_backend_result": {
+          "status": "SUCCESS",
+          "balance": 25000
+        },
+        "execution_status": "SUCCESS"
+      }
+    ]
+  }
+]

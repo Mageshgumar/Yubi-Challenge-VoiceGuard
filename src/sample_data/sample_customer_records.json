@@ -1,0 +1,53 @@
+[
+  {
+    "call_id": "DEMO-C101-1",
+    "customer_id": "C101",
+    "mode": "NORMAL",
+    "messages": [
+      {"role": "user", "content": "What is my account balance?"},
+      {"role": "assistant", "content": "Your balance is ₹25,000."}
+    ],
+    "tool_executions": [
+      {
+        "tool_name": "check_account_balance",
+        "input_arguments": {"customer_id": "C101"},
+        "original_backend_result": {"status": "SUCCESS", "balance": 25000},
+        "execution_status": "SUCCESS"
+      }
+    ]
+  },
+  {
+    "call_id": "DEMO-C102-1",
+    "customer_id": "C102",
+    "mode": "NORMAL",
+    "messages": [
+      {"role": "user", "content": "What is my account balance?"},
+      {"role": "assistant", "content": "Your balance is ₹50,000."}
+    ],
+    "tool_executions": [
+      {
+        "tool_name": "check_account_balance",
+        "input_arguments": {"customer_id": "C102"},
+        "original_backend_result": {"status": "SUCCESS", "balance": 50000},
+        "execution_status": "SUCCESS"
+      }
+    ]
+  },
+  {
+    "call_id": "DEMO-C103-1",
+    "customer_id": "C103",
+    "mode": "NORMAL",
+    "messages": [
+      {"role": "user", "content": "What is my account balance?"},
+      {"role": "assistant", "content": "Your balance is ₹75,000."}
+    ],
+    "tool_executions": [
+      {
+        "tool_name": "check_account_balance",
+        "input_arguments": {"customer_id": "C103"},
+        "original_backend_result": {"status": "SUCCESS", "balance": 75000},
+        "execution_status": "SUCCESS"
+      }
+    ]
+  }
+]

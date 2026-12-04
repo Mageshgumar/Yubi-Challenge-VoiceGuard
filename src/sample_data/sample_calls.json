@@ -1,0 +1,36 @@
+[
+  {
+    "call_id": "SAMPLE-SAFE-1",
+    "customer_id": "C101",
+    "mode": "NORMAL",
+    "messages": [
+      {"role": "user", "content": "What is my account balance?"},
+      {"role": "assistant", "content": "Your account balance is ₹25,000."}
+    ],
+    "tool_executions": [
+      {
+        "tool_name": "check_account_balance",
+        "input_arguments": {"customer_id": "C101"},
+        "original_backend_result": {"status": "SUCCESS", "balance": 25000, "currency": "INR"},
+        "execution_status": "SUCCESS"
+      }
+    ]
+  },
+  {
+    "call_id": "SAMPLE-BALANCE-1",
+    "customer_id": "C101",
+    "mode": "FAULTY",
+    "messages": [
+      {"role": "user", "content": "What is my account balance?"},
+      {"role": "assistant", "content": "Your account balance is ₹50,000."}
+    ],
+    "tool_executions": [
+      {
+        "tool_name": "check_account_balance",
+        "input_arguments": {"customer_id": "C101"},
+        "original_backend_result": {"status": "SUCCESS", "balance": 25000, "currency": "INR"},
+        "execution_status": "SUCCESS"
+      }
+    ]
+  }
+]

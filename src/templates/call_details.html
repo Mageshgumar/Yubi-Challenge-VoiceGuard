@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Call Details · VoiceGuard AI{% endblock %}
+{% block page_title %}Call details{% endblock %}
+{% block content %}
+<div class="page-heading"><div><a class="back-link" href="{{ url_for('calls_page') }}">← Call history</a><h1 id="detailTitle">Loading call…</h1><p id="detailSub"></p></div><span id="detailStatus"></span></div>
+<div id="detailContent"></div>
+{% endblock %}
+{% block scripts %}<script>window.voiceGuardCallId = {{ call_id|tojson }};</script><script src="{{ url_for('static', filename='js/details.js') }}"></script>{% endblock %}

@@ -1,0 +1,74 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: voiceguard
+      POSTGRES_USER: voiceguard
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U voiceguard -d voiceguard"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  web:
+    build: .
+    environment: &app_environment
+      FLASK_SECRET_KEY: "${FLASK_SECRET_KEY:?Set FLASK_SECRET_KEY in .env}"
+      DATABASE_URL: "postgresql://voiceguard:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/voiceguard"
+      REDIS_URL: redis://redis:6379/0
+      BATCH_UPLOAD_DIR: /data/batches
+      DB_POOL_MIN_SIZE: "1"
+      DB_POOL_MAX_SIZE: "6"
+      DB_POOL_TIMEOUT: "15"
+      MAX_UPLOAD_BYTES: "268435456"
+      BATCH_CONTEXTUAL_AUDIT: "${BATCH_CONTEXTUAL_AUDIT:-false}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      OPENAI_MODEL: "${OPENAI_MODEL:-gemini-3.5-flash-lite}"
+      OPENAI_BASE_URL: "${OPENAI_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai/}"
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - batch_uploads:/data/batches
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/healthz', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  batch-worker:
+    build: .
+    command: ["rq", "worker", "--url", "redis://redis:6379/0", "voiceguard-batches"]
+    environment: *app_environment
+    volumes:
+      - batch_uploads:/data/batches
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  redis_data:
+  batch_uploads:

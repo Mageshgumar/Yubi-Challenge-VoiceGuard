@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Violations · VoiceGuard AI{% endblock %}
+{% block page_title %}Violation review{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Violation review</h1><p>Investigate invariant failures against independent evidence.</p></div><a href="{{ url_for('export_csv') }}" class="btn btn-outline-secondary">↓ Export findings</a></div>
+<article class="panel"><div class="filter-row"><input id="violationSearch" class="form-control" placeholder="Search calls and findings"><select class="form-select" id="severityFilter"><option value="">All severities</option><option>CRITICAL</option><option>HIGH</option><option>MEDIUM</option><option>LOW</option></select></div><div id="violationsList" class="violation-list">Loading findings…</div><div class="list-pagination"><button id="loadMoreViolations" class="btn btn-outline-secondary" type="button" hidden>Load more findings</button></div></article>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/violations.js') }}"></script>{% endblock %}

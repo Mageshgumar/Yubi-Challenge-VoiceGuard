@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Batch Audit · VoiceGuard AI{% endblock %}
+{% block page_title %}Batch audit{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Batch audit</h1><p>Import conversation and execution evidence for independent rule-based auditing.</p></div></div>
+<div class="batch-layout"><article class="panel batch-upload"><div class="panel-heading"><div><h2>Upload call records</h2><p>Accepted formats: JSON or CSV, 256 MiB default upload limit.</p></div></div>
+  <form id="batchForm"><label for="batchFile" class="upload-zone"><span class="upload-icon">⇧</span><b>Choose a data file</b><small id="fileName">or choose a CSV/JSON file</small><input type="file" id="batchFile" accept=".csv,.json"></label>
+    <button class="btn btn-outline-secondary w-100 mt-3" type="button" id="loadSampleFile">Load sample customer file</button>
+    <section id="batchPreview" class="batch-preview" aria-live="polite" hidden>
+      <div class="batch-preview-heading"><b>File preview</b><span id="previewSummary"></span></div>
+      <pre id="previewContent"></pre>
+    </section>
+    <button class="btn btn-primary w-100 mt-3" type="submit" id="batchSubmit">Upload &amp; process</button>
+  </form>
+  <div class="batch-hint"><b>Expected JSON record</b><code>[{"call_id":"DEMO-1","customer_id":"C101","mode":"NORMAL","messages":[{"role":"assistant","content":"Your balance is ₹25,000."}],"tool_executions":[{"tool_name":"check_account_balance","input_arguments":{"customer_id":"C101"},"original_backend_result":{"status":"SUCCESS","balance":25000},"execution_status":"SUCCESS"}]}]</code></div></article>
+  <article class="panel"><div class="panel-heading"><div><h2>Processing results</h2><p>Measured for this upload</p></div></div><div id="batchResults" class="batch-results"><div class="empty-state">Results will appear after a batch is processed.</div></div></article></div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/batch.js') }}"></script>{% endblock %}

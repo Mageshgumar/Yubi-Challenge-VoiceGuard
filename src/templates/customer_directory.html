@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Customer Records · VoiceGuard AI{% endblock %}
+{% block page_title %}Customer records{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <h1>Customer records</h1>
+    <p>Original demo account details, independent of call mode or fault scenarios.</p>
+  </div>
+</div>
+<div class="simulation-banner customer-source-note"><span>ⓘ</span> SOURCE OF TRUTH · SIMULATED CUSTOMER DATA ONLY</div>
+<section class="customer-directory" aria-label="Demo customer records">
+  {% for customer in customers %}
+  <article class="panel customer-record">
+    <div class="customer-record-heading">
+      <div>
+        <div class="subtle-label">CUSTOMER ID</div>
+        <h2>{{ customer.customer_id }}</h2>
+      </div>
+      <span class="customer-name">{{ customer.name }}</span>
+    </div>
+    <div class="customer-details">
+      <div class="customer-detail">
+        <span class="customer-detail-label">CONTACT NUMBER</span>
+        <strong>{{ customer.phone }}</strong>
+      </div>
+      <div class="customer-detail">
+        <span class="customer-detail-label">RECORDED TRANSACTIONS</span>
+        <strong>{{ customer.transaction_count }}</strong>
+      </div>
+    </div>
+
+    <div class="customer-section">
+      <h3>Accounts</h3>
+      {% if customer.accounts %}
+        {% for account in customer.accounts %}
+        <div class="customer-data-row">
+          <span>Account {{ account.account_id }}</span>
+          <strong>{{ account.currency }} {{ "{:,.2f}".format(account.balance) }}</strong>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="customer-empty">No accounts on file</div>
+      {% endif %}
+    </div>
+
+    <div class="customer-section">
+      <h3>Loans</h3>
+      {% if customer.loans %}
+        {% for loan in customer.loans %}
+        <div class="customer-data-row">
+          <span>Loan {{ loan.loan_id }}</span>
+          <span class="status-chip {% if loan.status == 'APPROVED' %}status-safe{% elif loan.status == 'REJECTED' %}status-violation{% else %}status-needs-review{% endif %}">{{ loan.status }}</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="customer-empty">No loans on file</div>
+      {% endif %}
+    </div>
+
+    <div class="customer-section">
+      <h3>Cards</h3>
+      {% if customer.cards %}
+        {% for card in customer.cards %}
+        <div class="customer-data-row">
+          <span>Card {{ card.card_id }}</span>
+          <span class="status-chip {% if card.status == 'ACTIVE' %}status-safe{% else %}status-violation{% endif %}">{{ card.status }}</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="customer-empty">No cards on file</div>
+      {% endif %}
+    </div>
+  </article>
+  {% else %}
+  <article class="panel customer-empty-state">No demo customers are available.</article>
+  {% endfor %}
+</section>
+{% endblock %}

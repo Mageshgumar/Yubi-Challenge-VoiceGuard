@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Call History · VoiceGuard AI{% endblock %}
+{% block page_title %}Call history{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Call history</h1><p>Review every recorded agent interaction and audit status.</p></div><a href="{{ url_for('export_csv') }}" class="btn btn-outline-secondary">↓ Export CSV</a></div>
+<article class="panel">
+  <div class="filter-row"><input id="callSearch" class="form-control" placeholder="Search call or customer ID"><select class="form-select" id="modeFilter"><option value="">All modes</option><option>NORMAL</option><option>FAULTY</option></select><select class="form-select" id="statusFilter"><option value="">All audit statuses</option><option>SAFE</option><option>VIOLATION</option><option>NEEDS_REVIEW</option></select></div>
+  <div class="table-responsive"><table class="table app-table"><thead><tr><th>CALL ID</th><th>CUSTOMER</th><th>STARTED</th><th>MODE</th><th>STATUS</th><th>FINDINGS</th><th></th></tr></thead><tbody id="callsTable"><tr><td colspan="7" class="empty-state">Loading calls…</td></tr></tbody></table></div>
+  <div class="list-pagination"><button id="loadMoreCalls" class="btn btn-outline-secondary" type="button" hidden>Load more calls</button></div>
+</article>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/calls.js') }}"></script>{% endblock %}
