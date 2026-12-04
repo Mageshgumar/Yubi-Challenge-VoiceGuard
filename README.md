@@ -3,11 +3,11 @@
 
 To use Gemini-powered features, copy `.env.example` to `.env` and set `GEMINI_API_KEY` to your Gemini key. Keep `.env` local and never commit it. The example configuration is:
 
-
-GEMINI_API_KEY=your-gemini-api-key
+```dotenv
+GEMINI_API_KEY=
 GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_BASE_URL=https://generativelanguage.googleapis.com
-VOICEGUARD_PORT=5000
+VOICEGUARD_PORT=5002
 ```
 
 From the project folder, run:
@@ -16,9 +16,9 @@ From the project folder, run:
 docker compose up --build -d
 ```
 
-Docker builds the application image, installs its Python dependencies inside the image, and starts the web app, PostgreSQL, Redis, and batch worker. Reviewers do not need to install Python or run `pip install` on the host. Open [http://127.0.0.1:5000](http://127.0.0.1:5000) after the containers start. On Windows, run `.\start.ps1` instead if you want it to wait for the health check and open the browser automatically.
+Docker builds the application image, installs its Python dependencies inside the image, and starts the web app, PostgreSQL, Redis, and batch worker. Reviewers do not need to install Python or run `pip install` on the host. Open [http://127.0.0.1:5002](http://127.0.0.1:5002) after the containers start. On Windows, run `.\start.ps1` instead if you want it to wait for the health check and open the browser automatically.
 
-. `VOICEGUARD_PORT` defaults to 5000; if that port is occupied, set it to `5001` in `.env` before running Compose.
+The example sets `VOICEGUARD_PORT` to `5002`; change it in `.env` if that port is occupied.
 
 ## VoiceGuard AI
 
