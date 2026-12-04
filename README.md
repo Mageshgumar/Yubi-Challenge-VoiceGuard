@@ -41,33 +41,31 @@ Application modules, templates, static assets, and sample data live under `src/`
 
 ## Requirements
 
-- Python 3.10 or later (tested locally with Python 3.13).
+- Docker Desktop with Docker Compose (recommended for reviewers).
 - A modern browser for the dashboard; microphone use generally requires localhost/HTTPS and browser permission.
 - Optional Gemini API key for model-assisted tool selection, response generation, speech transcription, and contextual auditing. The app remains usable without it.
-- Docker Compose for the PostgreSQL/Redis scale profile.
+- Python 3.10 or later only if running the app directly without Docker.
 
-## Install and run (Windows PowerShell)
+## Run with Docker (recommended for reviewers)
 
-Run these commands from the Voice Agent project folder:
+To use Gemini-powered features, copy `.env.example` to `.env` and set `GEMINI_API_KEY` to your Gemini key. Keep `.env` local and never commit it. The example configuration is:
 
-```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-python src/app.py
-```
-
-Open [http://127.0.0.1:5000](http://127.0.0.1:5000). Without `DATABASE_URL`, SQLite tables and fictional sample customers are created automatically on startup. If you have a local `.env` from an earlier version, update its AI settings to `GEMINI_API_KEY`, `GEMINI_MODEL`, and `GEMINI_BASE_URL`; the key value must be a Gemini key. Keep `.env` local and never commit it.
-
-To enable Gemini, add your Gemini API key locally to `.env` (do not commit it):
-
-```text
+```dotenv
 GEMINI_API_KEY=your-gemini-api-key
 GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_BASE_URL=https://generativelanguage.googleapis.com
+VOICEGUARD_PORT=5000
 ```
+
+From the project folder, run:
+
+```powershell
+docker compose up --build -d
+```
+
+Docker builds the application image, installs its Python dependencies inside the image, and starts the web app, PostgreSQL, Redis, and batch worker. Reviewers do not need to install Python or run `pip install` on the host. Open [http://127.0.0.1:5000](http://127.0.0.1:5000) after the containers start. On Windows, run `.\start.ps1` instead if you want it to wait for the health check and open the browser automatically.
+
+No `.env` file or API key is required for the basic text demo. The model and base URL have defaults. `VOICEGUARD_PORT` defaults to 5000; if that port is occupied, set it to `5001` in `.env` before running Compose.
 
 The configured Gemini API host uses Google's native `generateContent` endpoint for tool selection, response generation, and contextual auditing. The key is used only by the Python backend and is never returned to the browser. Never use a real banking/customer dataset or deploy Faulty mode to customers.
 
@@ -137,13 +135,7 @@ The batch page reports actual elapsed wall-clock processing time and average tim
 
 ## Scalable deployment profile
 
-The repo includes a Docker Compose profile with PostgreSQL, Redis, a Gunicorn web service, and an RQ batch worker. From the repository root, start the complete app with one command:
-
-```powershell
-docker compose up --build -d
-```
-
-Then open [http://127.0.0.1:5000](http://127.0.0.1:5000). If port 5000 is already occupied, set `VOICEGUARD_PORT=5001` in `.env` and open [http://127.0.0.1:5001](http://127.0.0.1:5001) instead. No `.env` file or AI API key is required; Compose uses local-demo defaults and the app falls back to deterministic text handling. To enable Gemini features, optionally add `GEMINI_API_KEY` to `.env`. The demo defaults are not production secrets: keep the app bound to localhost and replace/configure secrets and access controls before any non-demo deployment. Scale batch workers with `docker compose up --build --scale batch-worker=N -d` as batch demand grows.
+The Compose deployment uses PostgreSQL, Redis, a Gunicorn web service, and an RQ batch worker. Its defaults are for local demonstration only: keep the app bound to localhost and configure proper secrets and access controls before any non-demo deployment. Scale batch workers with `docker compose up --build --scale batch-worker=N -d` as batch demand grows.
 
 The web process uses four Gunicorn workers and a bounded PostgreSQL connection pool per process; tune `DB_POOL_MAX_SIZE` against PostgreSQL's connection limit when scaling replicas. `docker compose` shares the batch-upload volume between web and workers. For an existing SQLite dataset, start the Compose PostgreSQL service, set `SOURCE_SQLITE_DB` and `DATABASE_URL` in PowerShell, and run `python src/migrate_sqlite_to_postgres.py` before starting the web service. The migration copies tables in foreign-key order and can be rerun safely.
 

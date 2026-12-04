@@ -239,11 +239,11 @@ def create_app(test_config=None):
             trends = [
                 dict(row)
                 for row in db.execute(
-                    """SELECT DATE(c.started_at) day,
+                    """SELECT DATE(c.started_at) AS call_date,
                     SUM(CASE WHEN c.audit_status='VIOLATION' THEN 1 ELSE 0 END) violations,
                     SUM(CASE WHEN c.audit_status='SAFE' THEN 1 ELSE 0 END) safe,
                     SUM(CASE WHEN c.audit_status='NEEDS_REVIEW' THEN 1 ELSE 0 END) needs_review
-                    FROM calls c GROUP BY DATE(c.started_at) ORDER BY day"""
+                    FROM calls c GROUP BY DATE(c.started_at) ORDER BY call_date"""
                 )
             ]
         return jsonify({"totals": totals, "recent_calls": recent, "statuses": statuses,
